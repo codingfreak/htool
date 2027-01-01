@@ -11,9 +11,11 @@ namespace codingfreaks.htool.Exceptions
         /// Default constructor.
         /// </summary>
         /// <param name="targetFile">The file that was going to be handled.</param>
-        public CircularReferenceException(FileInfo targetFile)
+        /// <param name="referenceFile">The file that was referenced.</param>
+        public CircularReferenceException(FileInfo targetFile, FileInfo referenceFile)
         {
             TargetFile = targetFile;
+            ReferenceFile = referenceFile;
         }
 
         #endregion
@@ -24,6 +26,11 @@ namespace codingfreaks.htool.Exceptions
         /// The file that was going to be handled.
         /// </summary>
         public FileInfo TargetFile { get; }
+
+        /// <summary>
+        /// The file that was referenced.
+        /// </summary>
+        public FileInfo ReferenceFile { get; }
 
         #endregion
     }

@@ -1,5 +1,7 @@
 namespace codingfreaks.htool.Commands
 {
+    using Exceptions;
+
     using Helpers;
 
     using Models;
@@ -20,15 +22,19 @@ namespace codingfreaks.htool.Commands
             DefaultSettings settings,
             CancellationToken cancellationToken)
         {
-            var path = settings.Path;
-            if (!Path.IsPathFullyQualified(path))
+            if (!Path.IsPathFullyQualified(settings.Path))
             {
-                path = Path.Combine(AppContext.BaseDirectory, path);
+                settings.Path = new DirectoryInfo(Path.Combine(AppContext.BaseDirectory, settings.Path)).FullName;
             }
-            var directory = new DirectoryInfo(path);
+            if (!Path.IsPathFullyQualified(settings.OutputPath))
+            {
+                settings.OutputPath = new DirectoryInfo(Path.Combine(AppContext.BaseDirectory, settings.OutputPath))
+                    .FullName;
+            }
+            var directory = new DirectoryInfo(settings.Path);
             if (!directory.Exists)
             {
-                var ex = new DirectoryNotFoundException(path);
+                var ex = new DirectoryNotFoundException(settings.Path);
                 AnsiConsole.WriteException(ex);
                 return -1;
             }
@@ -44,18 +50,21 @@ namespace codingfreaks.htool.Commands
                         var files = directory.EnumerateFiles(settings.Pattern)
                             .ToList();
                         AnsiConsole.MarkupLine($"Found [blue]{files.Count}[/] files.");
-                        CoreLogic.Run(files.ToArray());
+                        await HandleFiles(settings, files);
                         if (settings.Watch)
                         {
                             using (var cts = new CancellationTokenSource())
                             {
                                 using (var watcher = new Watcher(directory.FullName, settings.Pattern))
                                 {
+                                    watcher.WatcherEventOccured += (_, e) =>
+                                    {
+                                        AnsiConsole.MarkupLine($"File [blue]{e.Filename}[/] was [blue]{e.EventType}[/].");
+                                    };
                                     var watchTask = watcher.RunAsync(
-                                        file =>
+                                        async _ =>
                                         {
-                                            AnsiConsole.MarkupLine($"Ready: [blue]{file}[/]");
-                                            return Task.CompletedTask;
+                                            await HandleFiles(settings, files);
                                         },
                                         cts.Token);
                                     AnsiConsole.MarkupLine("Watching. Press ESC to exit.");
@@ -83,6 +92,27 @@ namespace codingfreaks.htool.Commands
                         }
                     });
             return success ? 0 : 1;
+        }
+
+        private static async Task HandleFiles(DefaultSettings settings, List<FileInfo> files)
+        {
+            try
+            {
+                await CoreLogic.RunAsync(files.ToArray(), settings);
+            }
+            catch (CircularReferenceException ex)
+            {
+                AnsiConsole.MarkupLine(
+                    $"File [red]{ex.TargetFile}[/] has circular dependeny on [red]{ex.ReferenceFile}[/]");
+            }
+            catch (FileNotFoundException ex)
+            {
+                AnsiConsole.MarkupLine($"File [red]{ex.FileName}[/] was not found.");
+            }
+            catch (DirectoryNotFoundException ex)
+            {
+                AnsiConsole.MarkupLine($"Error [red]{ex.Message}[/]");
+            }
         }
 
         #endregion

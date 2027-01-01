@@ -1,1 +1,3 @@
 # htool sample
+
+{{include.txt}}

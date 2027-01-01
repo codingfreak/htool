@@ -1,8 +1,9 @@
 namespace codingfreaks.htool.Helpers
 {
+    using System.Collections.Concurrent;
     using System.Threading.Channels;
 
-    using Spectre.Console;
+    using Models;
 
     /// <summary>
     /// Watches a folder and processes each file once it is fully written.
@@ -12,7 +13,24 @@ namespace codingfreaks.htool.Helpers
         #region member vars
 
         private readonly Channel<string> _queue = Channel.CreateUnbounded<string>();
+
+        /// <summary>
+        /// The debounce timers by the full path of the file.
+        /// </summary>
+        private readonly ConcurrentDictionary<string, Timer> _timers = new(StringComparer.OrdinalIgnoreCase);
+
         private readonly FileSystemWatcher _watcher;
+
+        public EventHandler<WatcherEventArgs> WatcherEventOccured;
+
+        #endregion
+
+        #region constants
+
+        /// <summary>
+        /// The time without further events before a file is handled.
+        /// </summary>
+        private static readonly TimeSpan QuietPeriod = TimeSpan.FromMilliseconds(300);
 
         #endregion
 
@@ -25,14 +43,15 @@ namespace codingfreaks.htool.Helpers
         {
             _watcher = new FileSystemWatcher(path, filter)
             {
-                NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite,
                 IncludeSubdirectories = true,
                 InternalBufferSize = 64 * 1024
             };
-            _watcher.Created += (_, e) => _queue.Writer.TryWrite(e.FullPath);
-            _watcher.Changed += (_, e) => _queue.Writer.TryWrite(e.FullPath);
-            _watcher.Renamed += (_, e) => _queue.Writer.TryWrite(e.FullPath);
-            _watcher.Error += (_, e) =>  Console.Error.WriteLine(e.GetException());
+            _watcher.Created += OnFileEvent;
+            _watcher.Changed += OnFileEvent;
+            _watcher.Renamed += OnFileEvent;
+            _watcher.Deleted += OnFileEvent;
+            _watcher.Error += (_, e) => Console.Error.WriteLine(e.GetException());
         }
 
         #endregion
@@ -83,6 +102,16 @@ namespace codingfreaks.htool.Helpers
         }
 
         /// <summary>
+        /// Handles a file once after its events have settled.
+        /// </summary>
+        /// <param name="e">The full path of the changed file.</param>
+        private void HandleFileChanged(FileSystemEventArgs e)
+        {
+            WatcherEventOccured?.Invoke(this, new WatcherEventArgs(e.FullPath, e.ChangeType));
+            _queue.Writer.TryWrite(e.FullPath);
+        }
+
+        /// <summary>
         /// Checks whether the file can be opened exclusively.
         /// </summary>
         private static bool IsReady(string path)
@@ -98,6 +127,15 @@ namespace codingfreaks.htool.Helpers
             {
                 return false;
             }
+        }
+
+        /// <summary>
+        /// Restarts the quiet period of the affected file.
+        /// </summary>
+        private void OnFileEvent(object sender, FileSystemEventArgs e)
+        {
+            var timer = _timers.GetOrAdd(e.FullPath, path => new Timer(_ => HandleFileChanged(e)));
+            timer.Change(QuietPeriod, Timeout.InfiniteTimeSpan);
         }
 
         #endregion

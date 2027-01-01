@@ -6,6 +6,7 @@
 
 .idea/
 nupkg
+dist/
 
 # User-specific files
 *.rsuser
