@@ -1,0 +1,49 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net10.0</TargetFramework>
+		<AssemblyName>htool</AssemblyName>
+		<RootNamespace>codingfreaks.htool</RootNamespace>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+        <Version>1.0.0</Version>
+		<PackageId>codingfreaks.htool</PackageId>
+		<Title>Nuget CPM converter</Title>
+		<Authors>codingfreaks</Authors>
+		<Description>This dotnet tool merges files based on a replacement syntax.</Description>
+		<Copyright>2027 codingfreaks</Copyright>
+		<PackageProjectUrl>https://github.com/codingfreak/htool</PackageProjectUrl>
+		<PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+		<RepositoryUrl>https://github.com/codingfreak/htool</RepositoryUrl>
+		<RepositoryType>Github</RepositoryType>
+		<PackageTags>dotnet,tool,merge</PackageTags>
+		<PackageReleaseNotes>
+            - First release
+        </PackageReleaseNotes>
+		<PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
+		<PackageIcon>icon.png</PackageIcon>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+	</PropertyGroup>
+	<PropertyGroup>
+		<PackAsTool>true</PackAsTool>
+		<ToolCommandName>htool</ToolCommandName>
+		<PackageOutputPath>./nupkg</PackageOutputPath>
+	</PropertyGroup>
+	<ItemGroup>
+		<None Update="icon.png">
+			<Pack>True</Pack>
+			<PackagePath></PackagePath>
+		</None>
+        <None Update="README.md">
+			<Pack>True</Pack>
+			<PackagePath></PackagePath>
+		</None>
+	</ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="Spectre.Console" Version="0.58.0" />
+		<PackageReference Include="Spectre.Console.Cli" Version="0.58.0" />
+	</ItemGroup>
+	<ItemGroup>
+	  <Folder Include="Models\" />
+	</ItemGroup>
+</Project>
