@@ -21,6 +21,9 @@ namespace codingfreaks.htool.Helpers
 
         private readonly FileSystemWatcher _watcher;
 
+        /// <summary>
+        /// Occurs when any event on the internal file watcher occurs.
+        /// </summary>
         public EventHandler<WatcherEventArgs> WatcherEventOccured;
 
         #endregion
